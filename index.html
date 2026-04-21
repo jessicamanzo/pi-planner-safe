@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PI Planner - SAFe Program Increment Planning</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React and ReactDOM via unpkg -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        }
+
+        #root {
+            min-height: 100vh;
+        }
+
+        .sidebar-nav-item {
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-nav-item:hover {
+            background-color: rgba(20, 184, 166, 0.1);
+        }
+
+        .sidebar-nav-item.active {
+            background-color: rgba(20, 184, 166, 0.2);
+            border-left: 4px solid #14b8a6;
+            padding-left: calc(1rem - 4px);
+        }
+
+        .text-teal {
+            color: #14b8a6;
+        }
+
+        .bg-teal {
+            background-color: #14b8a6;
+        }
+
+        .border-teal {
+            border-color: #14b8a6;
+        }
+
+        .hover-teal:hover {
+            color: #14b8a6;
+        }
+
+        .card-navy {
+            background-color: #1e2a4a;
+            border: 1px solid rgba(20, 184, 166, 0.1);
+        }
+
+        .bg-navy {
+            background-color: #0f1729;
+        }
+
+        .input-dark {
+            background-color: #1e2a4a;
+            border: 1px solid rgba(20, 184, 166, 0.2);
+            color: #ffffff;
+        }
+
+        .input-dark:focus {
+            outline: none;
+            border-color: #14b8a6;
+            box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.1);
+        }
+
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #14b8a6 0%, #0d9488 100%);
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #1e2a4a 0%, #16213e 100%);
+            border: 1px solid rgba(20, 184, 166, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            border-color: #14b8a6;
+            box-shadow: 0 8px 16px rgba(20, 184, 166, 0.1);
+        }
+
+        .color-picker-preview {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid rgba(20, 184, 166, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .color-picker-preview:hover {
+            border-color: #14b8a6;
+            box-shadow: 0 0 8px rgba(20, 184, 166, 0.3);
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            background-color: rgba(20, 184, 166, 0.05);
+            border: 1px solid rgba(20, 184, 166, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .checklist-item.completed {
+            background-color: rgba(20, 184, 166, 0.1);
+            border-color: rgba(20, 184, 166, 0.3);
+        }
+
+        .checklist-item.completed .checklist-icon {
+            color: #14b8a6;
+        }
+
+        .button-primary {
+            background-color: #14b8a6;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .button-primary:hover {
+            background-color: #0d9488;
+            box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
+        }
+
+        .button-secondary {
+            background-color: #1e2a4a;
+            color: #14b8a6;
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: 1px solid #14b8a6;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .button-secondary:hover {
+            background-color: rgba(20, 184, 166, 0.1);
+        }
+
+        .button-danger {
+            background-color: #ef4444;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .button-danger:hover {
+            background-color: #dc2626;
+        }
+
+        .text-muted {
+            color: #9ca3af;
+        }
+
+        .border-navy {
+            border-color: #0f1729;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, createContext, useContext } = React;
+
+        // ============================================================================
+        // UTILITY FUNCTIONS
+        // ============================================================================
+
+        const getCurrentDate = () => {
+            return new Date().toISOString().split('T')[0];
+        };
+
+        const getDaysRemaining = (endDate) => {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const end = new Date(endDate);
+            end.setHours(0, 0, 0, 0);
+            const diff = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+            return Math.max(0, diff);
+        };
+
+        const getTotalDays = (startDate, endDate) => {
+            const start = new Date(startDate);
+            start.setHours(0, 0, 0, 0);
+            const end = new Date(endDate);
+            end.setHours(0, 0, 0, 0);
+            const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            return Math.max(1, diff);
+        };
+
+        const getProgressPercentage = (startDate, endDate) => {
+            const total = getTotalDays(startDate, endDate);
+            const remaining = getDaysRemaining(endDate);
+            const elapsed = total - remaining;
+            return Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
+        };
+
+        const formatDate = (dateString) => {
+            const date = new Date(dateString + 'T00:00:00');
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        };
+
+        // ============================================================================
+        // INITIAL STATE
+        // ============================================================================
+
+        const INITIAL_STATE = {
+            piConfig: {
+                name: 'PI 2025.1',
+                startDate: '2025-01-06',
+                endDate: '2025-03-28',
+                iterationLength: 2,
+                numIterations: 5
+            },
+            arts: [
+                { id: 'art1', name: 'ART 1 - Platform', color: '#14b8a6' }
+            ],
+            teams: [
+                { id: 'team1', artId: 'art1', name: 'Team Alpha', members: 8 }
+            ],
+            features: [],
+            stories: [],
+            objectives: [],
+            risks: [],
+            dependencies: [],
+            epics: [],
+            confidenceVotes: [],
+            impediments: []
+        };
+
+        // ============================================================================
+        // GLOBAL STATE CONTEXT
+        // ============================================================================
+
+        const AppContext = createContext();
+
+        const AppProvider = ({ children }) => {
+            const [state, setState] = useState(() => {
+                const stored = localStorage.getItem('piPlannerState');
+                return stored ? JSON.parse(stored) : INITIAL_STATE;
+            });
+
+            const [currentView, setCurrentView] = useState('overview');
+            const [modal, setModal] = useState(null);
+
+            useEffect(() => {
+                localStorage.setItem('piPlannerState', JSON.stringify(state));
+            }, [state]);
+
+            const updatePiConfig = (config) => {
+                setState(prev => ({
+                    ...prev,
+                    piConfig: { ...prev.piConfig, ...config }
+                }));
+            };
+
+            const addART = (art) => {
+                setState(prev => ({
+                    ...prev,
+                    arts: [...prev.arts, { id: 'art' + Date.now(), ...art }]
+                }));
+            };
+
+            const updateART = (artId, art) => {
+                setState(prev => ({
+                    ...prev,
+                    arts: prev.arts.map(a => a.id === artId ? { id: artId, ...art } : a)
+                }));
+            };
+
+            const deleteART = (artId) => {
+                setState(prev => ({
+                    ...prev,
+                    arts: prev.arts.filter(a => a.id !== artId),
+                    teams: prev.teams.filter(t => t.artId !== artId)
+                }));
+            };
+
+            const addTeam = (team) => {
+                setState(prev => ({
+                    ...prev,
+                    teams: [...prev.teams, { id: 'team' + Date.now(), ...team }]
+                }));
+            };
+
+            const updateTeam = (teamId, team) => {
+                setState(prev => ({
+                    ...prev,
+                    teams: prev.teams.map(t => t.id === teamId ? { id: teamId, ...team } : t)
+                }));
+            };
+
+            const deleteTeam = (teamId) => {
+                setState(prev => ({
+                    ...prev,
+                    teams: prev.teams.filter(t => t.id !== teamId)
+                }));
+            };
+
+            const addFeature = (feature) => {
+                setState(prev => ({
+                    ...prev,
+                    features: [...prev.features, { id: 'feature' + Date.now(), ...feature }]
+                }));
+            };
+
+            const updateFeature = (featureId, feature) => {
+                setState(prev => ({
+                    ...prev,
+                    features: prev.features.map(f => f.id === featureId ? { id: featureId, ...feature } : f)
+                }));
+            };
+
+            const deleteFeature = (featureId) => {
+                setState(prev => ({
+                    ...prev,
+                    features: prev.features.filter(f => f.id !== featureId)
+                }));
+            };
+
+            const addRisk = (risk) => {
+                setState(prev => ({
+                    ...prev,
+                    risks: [...prev.risks, { id: 'risk' + Date.now(), ...risk }]
+                }));
+            };
+
+            const updateRisk = (riskId, risk) => {
+                setState(prev => ({
+                    ...prev,
+                    risks: prev.risks.map(r => r.id === riskId ? { id: riskId, ...risk } : r)
+                }));
+            };
+
+            const deleteRisk = (riskId) => {
+                setState(prev => ({
+                    ...prev,
+                    risks: prev.risks.filter(r => r.id !== riskId)
+                }));
+            };
+
+            const addObjective = (objective) => {
+                setState(prev => ({
+                    ...prev,
+                    objectives: [...prev.objectives, { id: 'obj' + Date.now(), ...objective }]
+                }));
+            };
+
+            const updateObjective = (objectiveId, objective) => {
+                setState(prev => ({
+                    ...prev,
+                    objectives: prev.objectives.map(o => o.id === objectiveId ? { id: objectiveId, ...objective } : o)
+                }));
+            };
+
+            const deleteObjective = (objectiveId) => {
+                setState(prev => ({
+                    ...prev,
+                    objectives: prev.objectives.filter(o => o.id !== objectiveId)
+                }));
+            };
+
+            const addDependency = (dependency) => {
+                setState(prev => ({
+                    ...prev,
+                    dependencies: [...prev.dependencies, { id: 'dep' + Date.now(), ...dependency }]
+                }));
+            };
+
+            const updateDependency = (depId, dependency) => {
+                setState(prev => ({
+                    ...prev,
+                    dependencies: prev.dependencies.map(d => d.id === depId ? { id: depId, ...dependency } : d)
+                }));
+            };
+
+            const deleteDependency = (depId) => {
+                setState(prev => ({
+                    ...prev,
+                    dependencies: prev.dependencies.filter(d => d.id !== depId)
+                }));
+            };
+
+            const resetState = () => {
+                setState(INITIAL_STATE);
+                localStorage.removeItem('piPlannerState');
+            };
+
+            const value = {
+                state,
+                currentView,
+                setCurrentView,
+                modal,
+                setModal,
+                updatePiConfig,
+                addART,
+                updateART,
+                deleteART,
+                addTeam,
+                updateTeam,
+                deleteTeam,
+                addFeature,
+                updateFeature,
+                deleteFeature,
+                addRisk,
+                updateRisk,
+                deleteRisk,
+                addObjective,
+                updateObjective,
+                deleteObjective,
+                addDependency,
+                updateDependency,
+                deleteDependency,
+                resetState
+            };
+
+            return (
+                <AppContext.Provider value={value}>
+                    {children}
+                </AppContext.Provider>
+            );
+        };
+
+        const useApp = () => useContext(AppContext);
+
+        // ============================================================================
+        // MODAL COMPONENTS
+        // ============================================================================
+
+        const Modal = ({ isOpen, title, children, onClose }) => {
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+                        <div className="border-b border-gray-200 p-6 flex items-center justify-between">
+                            <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
+                            <button
+                                onClick={onClose}
+                                className="text-gray-400 hover:text-gray-600 transition-colors"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div className="p-6">
+                            {children}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // SIDEBAR NAVIGATION
+        // ============================================================================
+
+        const Sidebar = () => {
+            const { currentView, setCurrentView, state } = useApp();
+
+            const navItems = [
+                { id: 'overview', label: 'Overview', icon: 'LayoutDashboard' },
+                { id: 'program-board', label: 'Program Board', icon: 'Grid3x3' },
+                { id: 'objectives', label: 'PI Objectives', icon: 'Target' },
+                { id: 'risks', label: 'ROAM Risks', icon: 'AlertTriangle' },
+                { id: 'capacity', label: 'Team Capacity', icon: 'Users' },
+                { id: 'portfolio', label: 'Portfolio', icon: 'Briefcase' },
+                { id: 'dependencies', label: 'Dependencies', icon: 'GitBranch' },
+                { id: 'confidence', label: 'Confidence Vote', icon: 'ThumbsUp' },
+                { id: 'export', label: 'Export', icon: 'Download' },
+                { id: 'settings', label: 'Settings', icon: 'Settings' }
+            ];
+
+            const getIcon = (iconName) => {
+                const icons = lucide;
+                const IconComponent = icons[iconName];
+                return IconComponent ? <IconComponent size={20} /> : <div />;
+            };
+
+            return (
+                <div className="bg-navy w-64 min-h-screen text-white flex flex-col shadow-lg">
+                    {/* Header */}
+                    <div className="p-6 border-b border-gray-700">
+                        <div className="flex items-center gap-3 mb-1">
+                            <div className="w-10 h-10 bg-teal rounded-lg flex items-center justify-center font-bold text-navy">
+                                PI
+                            </div>
+                            <h1 className="text-2xl font-bold">PI Planner</h1>
+                        </div>
+                        <p className="text-xs text-gray-400 mt-2">SAFe Program Increment</p>
+                    </div>
+
+                    {/* Navigation */}
+                    <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+                        {navItems.map(item => (
+                            <button
+                                key={item.id}
+                                onClick={() => setCurrentView(item.id)}
+                                className={`sidebar-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all ${
+                                    currentView === item.id
+                                        ? 'active text-teal'
+                                        : 'text-gray-300 hover:text-white'
+                                }`}
+                            >
+                                {getIcon(item.icon)}
+                                <span className="text-sm font-medium">{item.label}</span>
+                            </button>
+                        ))}
+                    </nav>
+
+                    {/* Footer */}
+                    <div className="border-t border-gray-700 p-4 bg-gray-900 bg-opacity-50">
+                        <div className="text-xs text-gray-400 mb-1">Current PI</div>
+                        <div className="text-sm font-semibold text-teal truncate">
+                            {state.piConfig.name}
+                        </div>
+                        <div className="text-xs text-gray-400 mt-1">
+                            {formatDate(state.piConfig.startDate)} - {formatDate(state.piConfig.endDate)}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // OVERVIEW COMPONENT
+        // ============================================================================
+
+        const Overview = () => {
+            const { state, setCurrentView } = useApp();
+            const { piConfig, arts, teams, features, risks, objectives } = state;
+
+            const totalCapacity = teams.reduce((sum, t) => sum + (t.members || 0), 0);
+            const daysRemaining = getDaysRemaining(piConfig.endDate);
+            const totalDays = getTotalDays(piConfig.startDate, piConfig.endDate);
+            const progressPercent = getProgressPercentage(piConfig.startDate, piConfig.endDate);
+
+            const isEmpty = arts.length === 0 && teams.length === 0 && features.length === 0;
+
+            const checklist = [
+                { label: 'Configure PI Details', completed: !!piConfig.name },
+                { label: 'Add ARTs (Agile Release Train)', completed: arts.length > 0 },
+                { label: 'Add Teams', completed: teams.length > 0 },
+                { label: 'Add Features & Stories', completed: features.length > 0 },
+                { label: 'Add PI Objectives', completed: objectives.length > 0 },
+                { label: 'Identify Risks', completed: risks.length > 0 }
+            ];
+
+            const completedItems = checklist.filter(item => item.completed).length;
+
+            return (
+                <div className="space-y-6">
+                    {/* PI Header Bar */}
+                    <div className="bg-gradient-to-r from-navy to-gray-800 rounded-lg p-6 border border-gray-700 shadow-lg">
+                        <div className="flex items-start justify-between mb-4">
+                            <div>
+                                <h2 className="text-3xl font-bold text-white mb-2">{piConfig.name}</h2>
+                                <p className="text-gray-400">
+                                    {formatDate(piConfig.startDate)} - {formatDate(piConfig.endDate)} · {piConfig.numIterations} iterations ({piConfig.iterationLength}w each)
+                                </p>
+                            </div>
+                            <div className="text-right">
+                                <div className="text-4xl font-bold text-teal">{daysRemaining}</div>
+                                <div className="text-gray-400 text-sm">Days Remaining</div>
+                            </div>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div>
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium text-gray-300">PI Progress</span>
+                                <span className="text-sm font-semibold text-teal">{progressPercent}%</span>
+                            </div>
+                            <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden">
+                                <div
+                                    className="progress-bar h-full transition-all duration-500"
+                                    style={{ width: `${progressPercent}%` }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Metric Cards */}
+                    <div className="grid grid-cols-4 gap-4">
+                        <div className="metric-card rounded-lg p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="text-gray-400 text-sm font-medium mb-1">ARTs</div>
+                                    <div className="text-4xl font-bold text-white">{arts.length}</div>
+                                </div>
+                                <div className="w-12 h-12 rounded-lg bg-blue-500 bg-opacity-20 flex items-center justify-center text-blue-400">
+                                    {lucide.GitBranch && <lucide.GitBranch size={24} />}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="metric-card rounded-lg p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="text-gray-400 text-sm font-medium mb-1">Teams</div>
+                                    <div className="text-4xl font-bold text-white">{teams.length}</div>
+                                </div>
+                                <div className="w-12 h-12 rounded-lg bg-teal bg-opacity-20 flex items-center justify-center text-teal">
+                                    {lucide.Users && <lucide.Users size={24} />}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="metric-card rounded-lg p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="text-gray-400 text-sm font-medium mb-1">Features Planned</div>
+                                    <div className="text-4xl font-bold text-white">{features.length}</div>
+                                </div>
+                                <div className="w-12 h-12 rounded-lg bg-purple-500 bg-opacity-20 flex items-center justify-center text-purple-400">
+                                    {lucide.Zap && <lucide.Zap size={24} />}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="metric-card rounded-lg p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="text-gray-400 text-sm font-medium mb-1">Risks (ROAM)</div>
+                                    <div className="text-4xl font-bold text-white">{risks.length}</div>
+                                </div>
+                                <div className="w-12 h-12 rounded-lg bg-orange-500 bg-opacity-20 flex items-center justify-center text-orange-400">
+                                    {lucide.AlertTriangle && <lucide.AlertTriangle size={24} />}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Quick Stats */}
+                    <div className="grid grid-cols-3 gap-4">
+                        <div className="card-navy rounded-lg p-4">
+                            <div className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">Total Team Capacity</div>
+                            <div className="text-3xl font-bold text-teal">{totalCapacity}</div>
+                            <div className="text-gray-400 text-sm mt-2">person-days available</div>
+                        </div>
+
+                        <div className="card-navy rounded-lg p-4">
+                            <div className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">Iterations Planned</div>
+                            <div className="text-3xl font-bold text-white">{piConfig.numIterations}</div>
+                            <div className="text-gray-400 text-sm mt-2">{piConfig.iterationLength} weeks each</div>
+                        </div>
+
+                        <div className="card-navy rounded-lg p-4">
+                            <div className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">PI Duration</div>
+                            <div className="text-3xl font-bold text-white">{totalDays}</div>
+                            <div className="text-gray-400 text-sm mt-2">calendar days</div>
+                        </div>
+                    </div>
+
+                    {/* Getting Started Checklist */}
+                    {isEmpty && (
+                        <div className="card-navy rounded-lg p-6 border border-gray-700">
+                            <h3 className="text-lg font-semibold text-white mb-1">Getting Started</h3>
+                            <p className="text-gray-400 text-sm mb-4">Set up your PI planning in 6 steps</p>
+                            <div className="space-y-3">
+                                {checklist.map((item, idx) => (
+                                    <div key={idx} className={`checklist-item ${item.completed ? 'completed' : ''}`}>
+                                        <div className="checklist-icon text-gray-400">
+                                            {item.completed ? (
+                                                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                </svg>
+                                            ) : (
+                                                <div className="w-5 h-5 rounded-full border-2 border-current" />
+                                            )}
+                                        </div>
+                                        <span className="text-sm font-medium text-white flex-1">{item.label}</span>
+                                        {!item.completed && (
+                                            <button
+                                                onClick={() => setCurrentView('settings')}
+                                                className="text-xs text-teal hover:underline font-semibold"
+                                            >
+                                                Configure
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="mt-6 p-4 bg-teal bg-opacity-10 rounded-lg border border-teal border-opacity-20">
+                                <p className="text-sm text-gray-300">
+                                    <span className="font-semibold text-teal">{completedItems}/{checklist.length}</span> setup steps completed. Complete all steps to unlock the full planning experience.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {!isEmpty && (
+                        <div className="card-navy rounded-lg p-6 border border-gray-700">
+                            <h3 className="text-lg font-semibold text-white mb-4">PI Planning Status</h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div className="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">Setup Progress</div>
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="text-3xl font-bold text-teal">{completedItems}</span>
+                                        <span className="text-gray-400">of {checklist.length} steps</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden mt-6">
+                                        <div
+                                            className="progress-bar h-full"
+                                            style={{ width: `${(completedItems / checklist.length) * 100}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // SETTINGS COMPONENT
+        // ============================================================================
+
+        const Settings = () => {
+            const { state, setModal, updatePiConfig, addART, updateART, deleteART, addTeam, updateTeam, deleteTeam } = useApp();
+            const [editingArtId, setEditingArtId] = useState(null);
+            const [editingTeamId, setEditingTeamId] = useState(null);
+            const [newArtForm, setNewArtForm] = useState({ name: '', color: '#14b8a6' });
+            const [newTeamForm, setNewTeamForm] = useState({ artId: state.arts[0]?.id || '', name: '', members: 5 });
+
+            return (
+                <div className="space-y-6">
+                    {/* PI Configuration */}
+                    <div className="card-navy rounded-lg p-6 border border-gray-700">
+                        <h3 className="text-lg font-semibold text-white mb-4">PI Configuration</h3>
+
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">PI Name</label>
+                                    <input
+                                        type="text"
+                                        value={state.piConfig.name}
+                                        onChange={(e) => updatePiConfig({ name: e.target.value })}
+                                        className="input-dark w-full px-3 py-2 rounded text-white placeholder-gray-500"
+                                        placeholder="e.g., PI 2025.1"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">Iteration Length (weeks)</label>
+                                    <input
+                                        type="number"
+                                        value={state.piConfig.iterationLength}
+                                        onChange={(e) => updatePiConfig({ iterationLength: parseInt(e.target.value) || 1 })}
+                                        className="input-dark w-full px-3 py-2 rounded text-white"
+                                        min="1"
+                                        max="4"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">Start Date</label>
+                                    <input
+                                        type="date"
+                                        value={state.piConfig.startDate}
+                                        onChange={(e) => updatePiConfig({ startDate: e.target.value })}
+                                        className="input-dark w-full px-3 py-2 rounded text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">End Date</label>
+                                    <input
+                                        type="date"
+                                        value={state.piConfig.endDate}
+                                        onChange={(e) => updatePiConfig({ endDate: e.target.value })}
+                                        className="input-dark w-full px-3 py-2 rounded text-white"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-300 mb-2">Number of Iterations</label>
+                                <input
+                                    type="number"
+                                    value={state.piConfig.numIterations}
+                                    onChange={(e) => updatePiConfig({ numIterations: parseInt(e.target.value) || 1 })}
+                                    className="input-dark w-full px-3 py-2 rounded text-white"
+                                    min="1"
+                                    max="10"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ARTs Management */}
+                    <div className="card-navy rounded-lg p-6 border border-gray-700">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold text-white">Agile Release Trains (ARTs)</h3>
+                            <button
+                                onClick={() => setModal({ type: 'addArt' })}
+                                className="button-primary text-sm"
+                            >
+                                + Add ART
+                            </button>
+                        </div>
+
+                        <div className="space-y-3">
+                            {state.arts.length === 0 ? (
+                                <p className="text-gray-400 text-sm py-4">No ARTs configured yet. Add one to get started.</p>
+                            ) : (
+                                state.arts.map(art => (
+                                    <div key={art.id} className="flex items-center gap-4 p-4 bg-gray-800 bg-opacity-50 rounded-lg">
+                                        <div
+                                            className="w-4 h-4 rounded-full flex-shrink-0"
+                                            style={{ backgroundColor: art.color }}
+                                        />
+                                        <div className="flex-1">
+                                            <h4 className="text-sm font-semibold text-white">{art.name}</h4>
+                                            <p className="text-xs text-gray-400 mt-1">
+                                                {state.teams.filter(t => t.artId === art.id).length} teams
+                                            </p>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={() => setEditingArtId(editingArtId === art.id ? null : art.id)}
+                                                className="text-gray-400 hover:text-teal transition-colors"
+                                            >
+                                                {lucide.Edit2 && <lucide.Edit2 size={16} />}
+                                            </button>
+                                            <button
+                                                onClick={() => deleteART(art.id)}
+                                                className="text-gray-400 hover:text-red-400 transition-colors"
+                                            >
+                                                {lucide.Trash2 && <lucide.Trash2 size={16} />}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        {state.arts.length > 0 && (
+                            <div className="mt-4 pt-4 border-t border-gray-700">
+                                <p className="text-xs text-gray-400 mb-3">Total Teams: <span className="text-white font-semibold">{state.teams.length}</span></p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Teams Management */}
+                    <div className="card-navy rounded-lg p-6 border border-gray-700">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold text-white">Teams</h3>
+                            <button
+                                onClick={() => setModal({ type: 'addTeam' })}
+                                className="button-primary text-sm"
+                                disabled={state.arts.length === 0}
+                            >
+                                + Add Team
+                            </button>
+                        </div>
+
+                        {state.arts.length === 0 ? (
+                            <p className="text-gray-400 text-sm py-4">Add an ART first before creating teams.</p>
+                        ) : (
+                            <div className="space-y-3">
+                                {state.teams.length === 0 ? (
+                                    <p className="text-gray-400 text-sm py-4">No teams configured yet.</p>
+                                ) : (
+                                    state.teams.map(team => {
+                                        const art = state.arts.find(a => a.id === team.artId);
+                                        return (
+                                            <div key={team.id} className="flex items-center gap-4 p-4 bg-gray-800 bg-opacity-50 rounded-lg">
+                                                <div className="flex-1">
+                                                    <h4 className="text-sm font-semibold text-white">{team.name}</h4>
+                                                    <p className="text-xs text-gray-400 mt-1">
+                                                        {art?.name} · {team.members} members
+                                                    </p>
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => setEditingTeamId(editingTeamId === team.id ? null : team.id)}
+                                                        className="text-gray-400 hover:text-teal transition-colors"
+                                                    >
+                                                        {lucide.Edit2 && <lucide.Edit2 size={16} />}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => deleteTeam(team.id)}
+                                                        className="text-gray-400 hover:text-red-400 transition-colors"
+                                                    >
+                                                        {lucide.Trash2 && <lucide.Trash2 size={16} />}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 1. PROGRAM BOARD COMPONENT
+        // ============================================================================
+
+        const ProgramBoard = () => {
+            const { state, addFeature, updateFeature, deleteFeature } = useApp();
+            const [showAddModal, setShowAddModal] = useState(false);
+            const [showEditModal, setShowEditModal] = useState(false);
+            const [editingFeature, setEditingFeature] = useState(null);
+            const [filterArt, setFilterArt] = useState('all');
+            const [formData, setFormData] = useState({
+                name: '', description: '', team: '', iteration: 1, storyPoints: 0, status: 'Planned', acceptanceCriteria: '', dependsOn: ''
+            });
+
+            const handleAddFeature = () => {
+                if (formData.name && formData.team) {
+                    addFeature(formData);
+                    setFormData({ name: '', description: '', team: '', iteration: 1, storyPoints: 0, status: 'Planned', acceptanceCriteria: '', dependsOn: '' });
+                    setShowAddModal(false);
+                }
+            };
+
+            const handleUpdateFeature = () => {
+                if (formData.name && formData.team) {
+                    updateFeature(editingFeature.id, formData);
+                    setEditingFeature(null);
+                    setShowEditModal(false);
+                }
+            };
+
+            const iterations = Array.from({ length: state.piConfig.numIterations }, (_, i) => ({ num: i + 1, name: `IP ${i + 1}` }));
+            const filteredTeams = filterArt === 'all' ? state.teams : state.teams.filter(t => t.artId === filterArt);
+            const filteredFeatures = state.features.filter(f => filteredTeams.some(t => t.id === f.team));
+
+            const getStatusColor = (status) => {
+                switch (status) {
+                    case 'Planned': return 'bg-blue-100 text-blue-800';
+                    case 'In Progress': return 'bg-yellow-100 text-yellow-800';
+                    case 'Done': return 'bg-green-100 text-green-800';
+                    default: return 'bg-gray-100 text-gray-800';
+                }
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Toolbar */}
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900">Program Board</h2>
+                            <p className="text-sm text-gray-600 mt-1">Plan features across teams and iterations</p>
+                        </div>
+                        <div className="flex gap-4">
+                            <select
+                                value={filterArt}
+                                onChange={(e) => setFilterArt(e.target.value)}
+                                className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
+                            >
+                                <option value="all">All ARTs</option>
+                                {state.arts.map(art => (
+                                    <option key={art.id} value={art.id}>{art.name}</option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={() => {
+                                    setFormData({ name: '', description: '', team: filteredTeams[0]?.id || '', iteration: 1, storyPoints: 0, status: 'Planned', acceptanceCriteria: '', dependsOn: '' });
+                                    setShowAddModal(true);
+                                }}
+                                className="button-primary"
+                            >
+                                + Add Feature
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Grid */}
+                    <div className="overflow-x-auto">
+                        <table className="w-full border-collapse">
+                            <thead>
+                                <tr>
+                                    <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Team</th>
+                                    {iterations.map(it => (
+                                        <th key={it.num} className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-center">{it.name}</th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredTeams.map(team => (
+                                    <tr key={team.id}>
+                                        <td className="border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-900">{team.name}</td>
+                                        {iterations.map(it => {
+                                            const teamFeatures = filteredFeatures.filter(f => f.team === team.id && f.iteration === it.num);
+                                            return (
+                                                <td key={`${team.id}-${it.num}`} className="border border-gray-300 bg-white px-2 py-2 min-h-24 align-top">
+                                                    <div className="space-y-2">
+                                                        {teamFeatures.map(feature => (
+                                                            <div
+                                                                key={feature.id}
+                                                                onClick={() => {
+                                                                    setEditingFeature(feature);
+                                                                    setFormData(feature);
+                                                                    setShowEditModal(true);
+                                                                }}
+                                                                className="p-2 bg-gray-50 border border-gray-300 rounded cursor-pointer hover:bg-gray-100 transition"
+                                                            >
+                                                                <p className="text-xs font-semibold text-gray-900">{feature.name}</p>
+                                                                <div className="mt-1 flex items-center justify-between">
+                                                                    <span className={`text-xs px-2 py-1 rounded ${getStatusColor(feature.status)}`}>
+                                                                        {feature.status}
+                                                                    </span>
+                                                                    <span className="text-xs font-bold text-blue-600">{feature.storyPoints} pts</span>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </td>
+                                            );
+                                        })}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Add Feature Modal */}
+                    {showAddModal && (
+                        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">Add Feature</h3>
+                                <div className="space-y-4">
+                                    <input
+                                        type="text"
+                                        placeholder="Feature Name"
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <textarea
+                                        placeholder="Description"
+                                        value={formData.description}
+                                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        rows="3"
+                                    />
+                                    <select
+                                        value={formData.team}
+                                        onChange={(e) => setFormData({ ...formData, team: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option value="">Select Team</option>
+                                        {filteredTeams.map(team => (
+                                            <option key={team.id} value={team.id}>{team.name}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={formData.iteration}
+                                        onChange={(e) => setFormData({ ...formData, iteration: parseInt(e.target.value) })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        {iterations.map(it => (
+                                            <option key={it.num} value={it.num}>IP {it.num}</option>
+                                        ))}
+                                    </select>
+                                    <input
+                                        type="number"
+                                        placeholder="Story Points"
+                                        value={formData.storyPoints}
+                                        onChange={(e) => setFormData({ ...formData, storyPoints: parseInt(e.target.value) || 0 })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <select
+                                        value={formData.status}
+                                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Planned</option>
+                                        <option>In Progress</option>
+                                        <option>Done</option>
+                                    </select>
+                                </div>
+                                <div className="mt-6 flex gap-3">
+                                    <button
+                                        onClick={() => setShowAddModal(false)}
+                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900 font-semibold hover:bg-gray-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleAddFeature}
+                                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+                                    >
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Edit Feature Modal */}
+                    {showEditModal && editingFeature && (
+                        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">Edit Feature</h3>
+                                <div className="space-y-4">
+                                    <input
+                                        type="text"
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <textarea
+                                        value={formData.description}
+                                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        rows="3"
+                                    />
+                                    <select
+                                        value={formData.status}
+                                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Planned</option>
+                                        <option>In Progress</option>
+                                        <option>Done</option>
+                                    </select>
+                                </div>
+                                <div className="mt-6 flex gap-3">
+                                    <button
+                                        onClick={() => {
+                                            deleteFeature(editingFeature.id);
+                                            setShowEditModal(false);
+                                            setEditingFeature(null);
+                                        }}
+                                        className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700"
+                                    >
+                                        Delete
+                                    </button>
+                                    <button
+                                        onClick={() => setShowEditModal(false)}
+                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900 font-semibold hover:bg-gray-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleUpdateFeature}
+                                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+                                    >
+                                        Save
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 2. PI OBJECTIVES COMPONENT
+        // ============================================================================
+
+        const PIObjectives = () => {
+            const { state, addObjective, updateObjective, deleteObjective } = useApp();
+            const [activeTab, setActiveTab] = useState('team');
+            const [showAddModal, setShowAddModal] = useState(false);
+            const [showEditModal, setShowEditModal] = useState(false);
+            const [editingObjective, setEditingObjective] = useState(null);
+            const [formData, setFormData] = useState({
+                title: '', description: '', businessValue: 5, stretch: false, status: 'Draft', team: '', teamName: ''
+            });
+
+            const handleAddObjective = () => {
+                if (formData.title) {
+                    const team = state.teams.find(t => t.id === formData.team);
+                    addObjective({ ...formData, teamName: team?.name || '' });
+                    setFormData({ title: '', description: '', businessValue: 5, stretch: false, status: 'Draft', team: '', teamName: '' });
+                    setShowAddModal(false);
+                }
+            };
+
+            const handleUpdateObjective = () => {
+                if (formData.title) {
+                    updateObjective(editingObjective.id, formData);
+                    setEditingObjective(null);
+                    setShowEditModal(false);
+                }
+            };
+
+            const getValueColor = (value) => {
+                if (value <= 3) return 'bg-gray-100 text-gray-800';
+                if (value <= 7) return 'bg-yellow-100 text-yellow-800';
+                return 'bg-green-100 text-green-800';
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Header */}
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900">PI Objectives</h2>
+                            <p className="text-sm text-gray-600 mt-1">Define strategic objectives for this PI</p>
+                        </div>
+                        <button
+                            onClick={() => {
+                                setFormData({ title: '', description: '', businessValue: 5, stretch: false, status: 'Draft', team: state.teams[0]?.id || '', teamName: '' });
+                                setShowAddModal(true);
+                            }}
+                            className="button-primary"
+                        >
+                            + Add Objective
+                        </button>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="flex gap-4 border-b border-gray-300">
+                        <button
+                            onClick={() => setActiveTab('team')}
+                            className={`px-4 py-2 font-semibold border-b-2 transition ${
+                                activeTab === 'team'
+                                    ? 'border-blue-600 text-blue-600'
+                                    : 'border-transparent text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            Team Objectives
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('art')}
+                            className={`px-4 py-2 font-semibold border-b-2 transition ${
+                                activeTab === 'art'
+                                    ? 'border-blue-600 text-blue-600'
+                                    : 'border-transparent text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            ART Objectives
+                        </button>
+                    </div>
+
+                    {/* Team Objectives */}
+                    {activeTab === 'team' && (
+                        <div className="space-y-6">
+                            {state.teams.map(team => {
+                                const teamObjectives = state.objectives.filter(o => o.team === team.id);
+                                const totalValue = teamObjectives.reduce((sum, o) => sum + (o.businessValue || 0), 0);
+                                return (
+                                    <div key={team.id}>
+                                        <div className="mb-4">
+                                            <h3 className="text-lg font-semibold text-gray-900">{team.name}</h3>
+                                            <p className="text-sm text-gray-600">Business Value Score: <span className="font-bold text-blue-600">{totalValue}</span></p>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            {teamObjectives.length === 0 ? (
+                                                <p className="text-gray-600 col-span-2">No objectives yet</p>
+                                            ) : (
+                                                teamObjectives.map(obj => (
+                                                    <div
+                                                        key={obj.id}
+                                                        onClick={() => {
+                                                            setEditingObjective(obj);
+                                                            setFormData(obj);
+                                                            setShowEditModal(true);
+                                                        }}
+                                                        className="p-4 border border-gray-300 rounded-lg bg-white hover:shadow-lg cursor-pointer transition"
+                                                    >
+                                                        <div className="flex items-start justify-between mb-2">
+                                                            <h4 className="font-semibold text-gray-900 flex-1">{obj.title}</h4>
+                                                            <span className={`text-xs px-2 py-1 rounded font-semibold ${getValueColor(obj.businessValue)}`}>
+                                                                Value: {obj.businessValue}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-sm text-gray-600 mb-3">{obj.description}</p>
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">{obj.status}</span>
+                                                            {obj.stretch && <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">Stretch Goal</span>}
+                                                        </div>
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* ART Objectives */}
+                    {activeTab === 'art' && (
+                        <div className="space-y-4">
+                            {state.arts.map(art => {
+                                const artTeams = state.teams.filter(t => t.artId === art.id);
+                                const artObjectives = state.objectives.filter(o => artTeams.some(t => t.id === o.team));
+                                return (
+                                    <div key={art.id}>
+                                        <h3 className="text-lg font-semibold text-gray-900 mb-3">{art.name}</h3>
+                                        <div className="space-y-2">
+                                            {artObjectives.length === 0 ? (
+                                                <p className="text-gray-600">No objectives for this ART</p>
+                                            ) : (
+                                                artObjectives.map(obj => (
+                                                    <div key={obj.id} className="p-3 bg-gray-50 border border-gray-300 rounded-lg">
+                                                        <p className="font-semibold text-gray-900">{obj.title}</p>
+                                                        <p className="text-sm text-gray-600 mt-1">{obj.description}</p>
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Add/Edit Modal */}
+                    {(showAddModal || showEditModal) && (
+                        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">
+                                    {showAddModal ? 'Add Objective' : 'Edit Objective'}
+                                </h3>
+                                <div className="space-y-4">
+                                    <input
+                                        type="text"
+                                        placeholder="Objective Title"
+                                        value={formData.title}
+                                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <textarea
+                                        placeholder="Description"
+                                        value={formData.description}
+                                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        rows="3"
+                                    />
+                                    {showAddModal && (
+                                        <select
+                                            value={formData.team}
+                                            onChange={(e) => setFormData({ ...formData, team: e.target.value })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        >
+                                            <option value="">Select Team</option>
+                                            {state.teams.map(team => (
+                                                <option key={team.id} value={team.id}>{team.name}</option>
+                                            ))}
+                                        </select>
+                                    )}
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-900 mb-2">
+                                            Business Value: {formData.businessValue}
+                                        </label>
+                                        <input
+                                            type="range"
+                                            min="1"
+                                            max="10"
+                                            value={formData.businessValue}
+                                            onChange={(e) => setFormData({ ...formData, businessValue: parseInt(e.target.value) })}
+                                            className="w-full"
+                                        />
+                                    </div>
+                                    <select
+                                        value={formData.status}
+                                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Draft</option>
+                                        <option>Committed</option>
+                                        <option>Achieved</option>
+                                    </select>
+                                    <label className="flex items-center gap-3 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={formData.stretch}
+                                            onChange={(e) => setFormData({ ...formData, stretch: e.target.checked })}
+                                            className="w-4 h-4"
+                                        />
+                                        <span className="text-gray-900 font-medium">Stretch Goal</span>
+                                    </label>
+                                </div>
+                                <div className="mt-6 flex gap-3">
+                                    {showEditModal && (
+                                        <button
+                                            onClick={() => {
+                                                deleteObjective(editingObjective.id);
+                                                setShowEditModal(false);
+                                                setEditingObjective(null);
+                                            }}
+                                            className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700"
+                                        >
+                                            Delete
+                                        </button>
+                                    )}
+                                    <button
+                                        onClick={() => {
+                                            setShowAddModal(false);
+                                            setShowEditModal(false);
+                                            setEditingObjective(null);
+                                        }}
+                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900 font-semibold hover:bg-gray-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={showAddModal ? handleAddObjective : handleUpdateObjective}
+                                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+                                    >
+                                        {showAddModal ? 'Add' : 'Save'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 3. ROAM RISKS COMPONENT
+        // ============================================================================
+
+        const ROAMRisks = () => {
+            const { state, addRisk, updateRisk, deleteRisk } = useApp();
+            const [showAddModal, setShowAddModal] = useState(false);
+            const [activeTab, setActiveTab] = useState('program');
+            const [formData, setFormData] = useState({
+                title: '', description: '', impact: 'Medium', probability: 'Medium', owner: '', roamStatus: 'Owned', type: 'Program'
+            });
+
+            const handleAddRisk = () => {
+                if (formData.title && formData.owner) {
+                    addRisk({ ...formData, createdDate: getCurrentDate() });
+                    setFormData({ title: '', description: '', impact: 'Medium', probability: 'Medium', owner: '', roamStatus: 'Owned', type: 'Program' });
+                    setShowAddModal(false);
+                }
+            };
+
+            const roamColumns = ['Resolved', 'Owned', 'Accepted', 'Mitigated'];
+            const getRisks = () => {
+                const filtered = activeTab === 'program'
+                    ? state.risks.filter(r => r.type === 'Program')
+                    : state.risks.filter(r => r.type === 'Portfolio');
+                return roamColumns.map(status => ({
+                    status,
+                    risks: filtered.filter(r => r.roamStatus === status)
+                }));
+            };
+
+            const getColumnColor = (status) => {
+                switch (status) {
+                    case 'Resolved': return 'bg-green-50 border-green-300';
+                    case 'Owned': return 'bg-blue-50 border-blue-300';
+                    case 'Accepted': return 'bg-orange-50 border-orange-300';
+                    case 'Mitigated': return 'bg-purple-50 border-purple-300';
+                    default: return 'bg-gray-50 border-gray-300';
+                }
+            };
+
+            const getImpactColor = (impact) => {
+                switch (impact) {
+                    case 'High': return 'bg-red-100 text-red-800';
+                    case 'Medium': return 'bg-yellow-100 text-yellow-800';
+                    case 'Low': return 'bg-green-100 text-green-800';
+                    default: return 'bg-gray-100 text-gray-800';
+                }
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Header */}
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900">ROAM Risks</h2>
+                            <p className="text-sm text-gray-600 mt-1">Track risks (Resolved, Owned, Accepted, Mitigated)</p>
+                        </div>
+                        <button
+                            onClick={() => setShowAddModal(true)}
+                            className="button-primary"
+                        >
+                            + Add Risk
+                        </button>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="flex gap-4 border-b border-gray-300">
+                        <button
+                            onClick={() => setActiveTab('program')}
+                            className={`px-4 py-2 font-semibold border-b-2 transition ${
+                                activeTab === 'program'
+                                    ? 'border-blue-600 text-blue-600'
+                                    : 'border-transparent text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            Program Risks
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('portfolio')}
+                            className={`px-4 py-2 font-semibold border-b-2 transition ${
+                                activeTab === 'portfolio'
+                                    ? 'border-blue-600 text-blue-600'
+                                    : 'border-transparent text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            Portfolio Risks
+                        </button>
+                    </div>
+
+                    {/* Kanban Board */}
+                    <div className="grid grid-cols-4 gap-4">
+                        {getRisks().map(column => (
+                            <div
+                                key={column.status}
+                                className={`p-4 rounded-lg border-2 min-h-96 ${getColumnColor(column.status)}`}
+                            >
+                                <div className="flex items-center justify-between mb-4">
+                                    <h3 className="font-semibold text-gray-900">{column.status}</h3>
+                                    <span className="bg-gray-300 text-gray-900 text-xs font-bold px-2 py-1 rounded-full">
+                                        {column.risks.length}
+                                    </span>
+                                </div>
+                                <div className="space-y-3">
+                                    {column.risks.map(risk => (
+                                        <div
+                                            key={risk.id}
+                                            className="p-3 bg-white border border-gray-300 rounded-lg hover:shadow-md transition cursor-pointer"
+                                            onClick={() => {
+                                                // Edit functionality
+                                            }}
+                                        >
+                                            <h4 className="font-semibold text-gray-900 text-sm">{risk.title}</h4>
+                                            <p className="text-xs text-gray-600 mt-1 line-clamp-2">{risk.description}</p>
+                                            <div className="mt-2 flex gap-2">
+                                                <span className={`text-xs px-2 py-1 rounded ${getImpactColor(risk.impact)}`}>
+                                                    {risk.impact}
+                                                </span>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        deleteRisk(risk.id);
+                                                    }}
+                                                    className="text-xs text-red-600 hover:text-red-800 font-semibold"
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Add Modal */}
+                    {showAddModal && (
+                        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">Add Risk</h3>
+                                <div className="space-y-4">
+                                    <input
+                                        type="text"
+                                        placeholder="Risk Title"
+                                        value={formData.title}
+                                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <textarea
+                                        placeholder="Description"
+                                        value={formData.description}
+                                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        rows="3"
+                                    />
+                                    <select
+                                        value={formData.impact}
+                                        onChange={(e) => setFormData({ ...formData, impact: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Low</option>
+                                        <option>Medium</option>
+                                        <option>High</option>
+                                    </select>
+                                    <select
+                                        value={formData.probability}
+                                        onChange={(e) => setFormData({ ...formData, probability: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Low</option>
+                                        <option>Medium</option>
+                                        <option>High</option>
+                                    </select>
+                                    <input
+                                        type="text"
+                                        placeholder="Risk Owner"
+                                        value={formData.owner}
+                                        onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <select
+                                        value={formData.type}
+                                        onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Program</option>
+                                        <option>Portfolio</option>
+                                    </select>
+                                    <select
+                                        value={formData.roamStatus}
+                                        onChange={(e) => setFormData({ ...formData, roamStatus: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Owned</option>
+                                        <option>Accepted</option>
+                                        <option>Mitigated</option>
+                                        <option>Resolved</option>
+                                    </select>
+                                </div>
+                                <div className="mt-6 flex gap-3">
+                                    <button
+                                        onClick={() => setShowAddModal(false)}
+                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900 font-semibold hover:bg-gray-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleAddRisk}
+                                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+                                    >
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 4. TEAM CAPACITY COMPONENT
+        // ============================================================================
+
+        const TeamCapacity = () => {
+            const { state } = useApp();
+            const [viewMode, setViewMode] = useState('velocity');
+            const [filterArt, setFilterArt] = useState('all');
+
+            const iterations = Array.from({ length: state.piConfig.numIterations }, (_, i) => ({ num: i + 1, name: `IP ${i + 1}` }));
+            const filteredTeams = filterArt === 'all' ? state.teams : state.teams.filter(t => t.artId === filterArt);
+
+            const getCapacityData = (team) => {
+                // Mock data - in real app, this would come from state
+                return {
+                    availableDays: team.members * 10,
+                    loadDays: Math.floor((team.members * 10) * 0.7)
+                };
+            };
+
+            const getStatusColor = (load, available) => {
+                const ratio = load / available;
+                if (ratio <= 0.8) return 'bg-green-100 text-green-800 border-green-300';
+                if (ratio <= 1) return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+                return 'bg-red-100 text-red-800 border-red-300';
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Header */}
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900">Team Capacity</h2>
+                            <p className="text-sm text-gray-600 mt-1">View team capacity and utilization</p>
+                        </div>
+                        <div className="flex gap-4">
+                            <select
+                                value={filterArt}
+                                onChange={(e) => setFilterArt(e.target.value)}
+                                className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
+                            >
+                                <option value="all">All ARTs</option>
+                                {state.arts.map(art => (
+                                    <option key={art.id} value={art.id}>{art.name}</option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={() => setViewMode(viewMode === 'velocity' ? 'days' : 'velocity')}
+                                className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 font-semibold hover:bg-gray-50"
+                            >
+                                {viewMode === 'velocity' ? 'Switch to Days' : 'Switch to Velocity'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Capacity Table */}
+                    <div className="overflow-x-auto">
+                        <table className="w-full border-collapse">
+                            <thead>
+                                <tr>
+                                    <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Team (Members)</th>
+                                    {iterations.map(it => (
+                                        <th key={it.num} className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-center text-sm">{it.name}</th>
+                                    ))}
+                                    <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-center font-bold">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredTeams.map(team => {
+                                    const { availableDays, loadDays } = getCapacityData(team);
+                                    const utilization = Math.round((loadDays / availableDays) * 100);
+                                    return (
+                                        <tr key={team.id}>
+                                            <td className="border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-900">
+                                                {team.name} ({team.members})
+                                            </td>
+                                            {iterations.map(it => {
+                                                const perIterationAvailable = availableDays / iterations.length;
+                                                const perIterationLoad = loadDays / iterations.length;
+                                                return (
+                                                    <td
+                                                        key={`${team.id}-${it.num}`}
+                                                        className={`border border-gray-300 px-2 py-2 text-center text-sm font-semibold ${getStatusColor(perIterationLoad, perIterationAvailable)}`}
+                                                    >
+                                                        <div>{Math.round(perIterationLoad)} / {Math.round(perIterationAvailable)}</div>
+                                                        <div className="w-full h-2 bg-gray-300 rounded mt-1 overflow-hidden">
+                                                            <div
+                                                                className="h-full bg-blue-600"
+                                                                style={{ width: `${Math.min(100, (perIterationLoad / perIterationAvailable) * 100)}%` }}
+                                                            />
+                                                        </div>
+                                                    </td>
+                                                );
+                                            })}
+                                            <td className="border border-gray-300 bg-gray-50 px-4 py-2 text-center font-bold text-gray-900">
+                                                {loadDays} / {availableDays} ({utilization}%)
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 5. PORTFOLIO COMPONENT
+        // ============================================================================
+
+        const Portfolio = () => {
+            const { state, addObjective } = useApp();
+            const [activeTab, setActiveTab] = useState('epics');
+
+            const epicStatuses = ['Funnel', 'Reviewing', 'Analyzing', 'Portfolio Backlog', 'Implementing', 'Done'];
+
+            return (
+                <div className="space-y-6">
+                    {/* Header */}
+                    <div>
+                        <h2 className="text-2xl font-bold text-gray-900">Portfolio</h2>
+                        <p className="text-sm text-gray-600 mt-1">Manage epics, features, and value streams</p>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="flex gap-4 border-b border-gray-300">
+                        {['epics', 'features', 'valuestreams'].map(tab => (
+                            <button
+                                key={tab}
+                                onClick={() => setActiveTab(tab)}
+                                className={`px-4 py-2 font-semibold border-b-2 transition ${
+                                    activeTab === tab
+                                        ? 'border-blue-600 text-blue-600'
+                                        : 'border-transparent text-gray-600 hover:text-gray-900'
+                                }`}
+                            >
+                                {tab === 'epics' ? 'Epics' : tab === 'features' ? 'Features' : 'Value Streams'}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Epics Tab */}
+                    {activeTab === 'epics' && (
+                        <div className="grid grid-cols-6 gap-4">
+                            {epicStatuses.map(status => (
+                                <div key={status} className="p-4 bg-gray-50 border border-gray-300 rounded-lg">
+                                    <h3 className="font-semibold text-gray-900 text-sm mb-3">{status}</h3>
+                                    <div className="space-y-2 min-h-32">
+                                        <div className="p-3 bg-white border border-gray-300 rounded text-xs text-gray-600">
+                                            No epics yet
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Features Tab */}
+                    {activeTab === 'features' && (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead>
+                                    <tr>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">ID</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Feature</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">ART</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">PI</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Status</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-right">% Complete</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {state.features.length === 0 ? (
+                                        <tr>
+                                            <td colSpan="6" className="border border-gray-300 bg-white px-4 py-4 text-center text-gray-600">
+                                                No features yet
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        state.features.map((f, idx) => (
+                                            <tr key={f.id}>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-900 text-sm">F-{String(idx + 1).padStart(3, '0')}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-900">{f.name}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-600 text-sm">-</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-600 text-sm">IP {f.iteration}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-600 text-sm">{f.status}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-right text-gray-900 font-semibold">0%</td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    {/* Value Streams Tab */}
+                    {activeTab === 'valuestreams' && (
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="p-4 border border-gray-300 rounded-lg bg-gray-50">
+                                <h3 className="font-semibold text-gray-900">Value Stream 1</h3>
+                                <p className="text-sm text-gray-600 mt-2">Linked Epics: 0</p>
+                                <p className="text-sm text-gray-600">Linked Features: {state.features.length}</p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 6. DEPENDENCIES COMPONENT
+        // ============================================================================
+
+        const Dependencies = () => {
+            const { state, addDependency, deleteDependency } = useApp();
+            const [viewMode, setViewMode] = useState('list');
+            const [showAddModal, setShowAddModal] = useState(false);
+            const [formData, setFormData] = useState({
+                fromTeam: '', toTeam: '', feature: '', description: '', status: 'Identified', dueDate: ''
+            });
+
+            const handleAddDependency = () => {
+                if (formData.fromTeam && formData.toTeam) {
+                    addDependency(formData);
+                    setFormData({ fromTeam: '', toTeam: '', feature: '', description: '', status: 'Identified', dueDate: '' });
+                    setShowAddModal(false);
+                }
+            };
+
+            const getStatusColor = (status) => {
+                switch (status) {
+                    case 'Identified': return 'bg-red-100 text-red-800';
+                    case 'In Progress': return 'bg-yellow-100 text-yellow-800';
+                    case 'Resolved': return 'bg-green-100 text-green-800';
+                    default: return 'bg-gray-100 text-gray-800';
+                }
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Header */}
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900">Dependencies</h2>
+                            <p className="text-sm text-gray-600 mt-1">Track cross-team dependencies</p>
+                        </div>
+                        <div className="flex gap-4">
+                            <button
+                                onClick={() => setViewMode(viewMode === 'list' ? 'board' : 'list')}
+                                className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 font-semibold"
+                            >
+                                {viewMode === 'list' ? 'Board View' : 'List View'}
+                            </button>
+                            <button
+                                onClick={() => setShowAddModal(true)}
+                                className="button-primary"
+                            >
+                                + Add Dependency
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* List View */}
+                    {viewMode === 'list' && (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead>
+                                    <tr>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">ID</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">From Team</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">To Team</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Feature</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Description</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Status</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Due Date</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {state.dependencies.length === 0 ? (
+                                        <tr>
+                                            <td colSpan="8" className="border border-gray-300 bg-white px-4 py-4 text-center text-gray-600">
+                                                No dependencies tracked yet
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        state.dependencies.map((dep, idx) => (
+                                            <tr key={dep.id}>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-900 font-semibold">D-{String(idx + 1).padStart(3, '0')}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-900 text-sm">
+                                                    {state.teams.find(t => t.id === dep.fromTeam)?.name || '-'}
+                                                </td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-900 text-sm">
+                                                    {state.teams.find(t => t.id === dep.toTeam)?.name || '-'}
+                                                </td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-600 text-sm">{dep.feature || '-'}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-600 text-sm truncate">{dep.description}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2">
+                                                    <span className={`text-xs px-2 py-1 rounded font-semibold ${getStatusColor(dep.status)}`}>
+                                                        {dep.status}
+                                                    </span>
+                                                </td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-gray-600 text-sm">{dep.dueDate || '-'}</td>
+                                                <td className="border border-gray-300 bg-white px-4 py-2 text-center">
+                                                    <button
+                                                        onClick={() => deleteDependency(dep.id)}
+                                                        className="text-red-600 hover:text-red-800 font-semibold text-xs"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    {/* Board View (Grid) */}
+                    {viewMode === 'board' && (
+                        <div className="overflow-x-auto">
+                            <div className="inline-block min-w-full">
+                                <table className="border-collapse">
+                                    <thead>
+                                        <tr>
+                                            <th className="border border-gray-300 bg-gray-100 px-4 py-2 w-32 text-left font-semibold text-gray-900"></th>
+                                            {state.teams.map(team => (
+                                                <th key={team.id} className="border border-gray-300 bg-gray-100 px-4 py-2 text-center font-semibold text-gray-900 text-sm">
+                                                    {team.name}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {state.teams.map(fromTeam => (
+                                            <tr key={fromTeam.id}>
+                                                <td className="border border-gray-300 bg-gray-100 px-4 py-2 font-semibold text-gray-900 text-sm">
+                                                    {fromTeam.name}
+                                                </td>
+                                                {state.teams.map(toTeam => {
+                                                    const depCount = state.dependencies.filter(
+                                                        d => d.fromTeam === fromTeam.id && d.toTeam === toTeam.id
+                                                    ).length;
+                                                    return (
+                                                        <td
+                                                            key={`${fromTeam.id}-${toTeam.id}`}
+                                                            className="border border-gray-300 bg-white px-4 py-2 text-center text-gray-900 font-semibold hover:bg-gray-50 cursor-pointer transition"
+                                                        >
+                                                            {depCount > 0 ? (
+                                                                <span className="inline-block px-2 py-1 bg-orange-200 text-orange-800 rounded font-bold text-sm">
+                                                                    {depCount}
+                                                                </span>
+                                                            ) : (
+                                                                <span className="text-gray-400">-</span>
+                                                            )}
+                                                        </td>
+                                                    );
+                                                })}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Add Modal */}
+                    {showAddModal && (
+                        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">Add Dependency</h3>
+                                <div className="space-y-4">
+                                    <select
+                                        value={formData.fromTeam}
+                                        onChange={(e) => setFormData({ ...formData, fromTeam: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option value="">Select From Team</option>
+                                        {state.teams.map(team => (
+                                            <option key={team.id} value={team.id}>{team.name}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={formData.toTeam}
+                                        onChange={(e) => setFormData({ ...formData, toTeam: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option value="">Select To Team</option>
+                                        {state.teams.map(team => (
+                                            <option key={team.id} value={team.id}>{team.name}</option>
+                                        ))}
+                                    </select>
+                                    <input
+                                        type="text"
+                                        placeholder="Feature"
+                                        value={formData.feature}
+                                        onChange={(e) => setFormData({ ...formData, feature: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                    <textarea
+                                        placeholder="Description"
+                                        value={formData.description}
+                                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        rows="3"
+                                    />
+                                    <select
+                                        value={formData.status}
+                                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    >
+                                        <option>Identified</option>
+                                        <option>In Progress</option>
+                                        <option>Resolved</option>
+                                    </select>
+                                    <input
+                                        type="date"
+                                        value={formData.dueDate}
+                                        onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                </div>
+                                <div className="mt-6 flex gap-3">
+                                    <button
+                                        onClick={() => setShowAddModal(false)}
+                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900 font-semibold hover:bg-gray-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleAddDependency}
+                                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+                                    >
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 7. CONFIDENCE VOTE COMPONENT
+        // ============================================================================
+
+        const ConfidenceVote = () => {
+            const { state } = useApp();
+            const [votes, setVotes] = useState({});
+
+            const handleVote = (teamId, voteValue) => {
+                setVotes({ ...votes, [teamId]: voteValue });
+            };
+
+            const averageVote = () => {
+                const voteArray = Object.values(votes).filter(v => v);
+                return voteArray.length > 0
+                    ? (voteArray.reduce((a, b) => a + b, 0) / voteArray.length).toFixed(1)
+                    : 0;
+            };
+
+            const confidenceLevel = () => {
+                const avg = parseFloat(averageVote());
+                if (avg < 2.5) return { label: 'Low', color: 'bg-red-100 text-red-800' };
+                if (avg < 3.5) return { label: 'Medium', color: 'bg-yellow-100 text-yellow-800' };
+                return { label: 'High', color: 'bg-green-100 text-green-800' };
+            };
+
+            const fistEmojis = ['✊', '👊', '👋', '🤚', '🖐️'];
+
+            return (
+                <div className="space-y-6">
+                    {/* Header */}
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900">Team Confidence Vote</h2>
+                            <p className="text-sm text-gray-600 mt-1">Fist-of-Five voting on PI readiness</p>
+                        </div>
+                        <button
+                            onClick={() => setVotes({})}
+                            className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 font-semibold hover:bg-gray-50"
+                        >
+                            Reset Votes
+                        </button>
+                    </div>
+
+                    {/* Confidence Score */}
+                    <div className="grid grid-cols-3 gap-4">
+                        <div className="p-6 bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-300 rounded-lg text-center">
+                            <div className="text-sm text-gray-600 font-semibold mb-1">Average Confidence</div>
+                            <div className="text-5xl font-bold text-blue-600">{averageVote()}</div>
+                            <div className="text-xs text-gray-600 mt-2">out of 5.0</div>
+                        </div>
+                        <div className="p-6 bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-300 rounded-lg text-center">
+                            <div className="text-sm text-gray-600 font-semibold mb-1">Overall Rating</div>
+                            <div className={`text-4xl font-bold px-4 py-2 rounded inline-block ${confidenceLevel().color}`}>
+                                {confidenceLevel().label}
+                            </div>
+                        </div>
+                        <div className="p-6 bg-gradient-to-br from-teal-50 to-teal-100 border border-teal-300 rounded-lg text-center">
+                            <div className="text-sm text-gray-600 font-semibold mb-1">Votes Collected</div>
+                            <div className="text-5xl font-bold text-teal-600">{Object.keys(votes).filter(k => votes[k]).length}</div>
+                            <div className="text-xs text-gray-600 mt-2">of {state.teams.length} teams</div>
+                        </div>
+                    </div>
+
+                    {/* Team Voting Cards */}
+                    <div className="grid grid-cols-2 gap-4">
+                        {state.teams.map(team => (
+                            <div key={team.id} className="p-6 bg-white border border-gray-300 rounded-lg">
+                                <h3 className="text-lg font-semibold text-gray-900 mb-4">{team.name}</h3>
+                                <div className="flex gap-2 mb-4">
+                                    {[1, 2, 3, 4, 5].map(num => (
+                                        <button
+                                            key={num}
+                                            onClick={() => handleVote(team.id, num)}
+                                            className={`flex-1 py-3 rounded-lg font-bold text-xl transition transform hover:scale-110 ${
+                                                votes[team.id] === num
+                                                    ? 'bg-blue-600 text-white shadow-lg'
+                                                    : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
+                                            }`}
+                                        >
+                                            {fistEmojis[num - 1]}
+                                        </button>
+                                    ))}
+                                </div>
+                                {votes[team.id] && (
+                                    <div className="text-sm text-gray-600">
+                                        Vote: <span className="font-bold text-blue-600">{votes[team.id]}/5</span>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Vote History Table */}
+                    <div>
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Vote Summary</h3>
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead>
+                                    <tr>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-left">Team</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-center">Vote</th>
+                                        <th className="border border-gray-300 bg-gray-100 text-gray-900 font-semibold px-4 py-2 text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {state.teams.map(team => (
+                                        <tr key={team.id}>
+                                            <td className="border border-gray-300 bg-white px-4 py-2 text-gray-900 font-semibold">{team.name}</td>
+                                            <td className="border border-gray-300 bg-white px-4 py-2 text-center text-gray-900">
+                                                {votes[team.id] ? (
+                                                    <span className="text-2xl">{fistEmojis[votes[team.id] - 1]}</span>
+                                                ) : (
+                                                    <span className="text-gray-400">-</span>
+                                                )}
+                                            </td>
+                                            <td className="border border-gray-300 bg-white px-4 py-2 text-center">
+                                                <span className={`text-xs px-2 py-1 rounded font-semibold ${
+                                                    votes[team.id]
+                                                        ? 'bg-green-100 text-green-800'
+                                                        : 'bg-yellow-100 text-yellow-800'
+                                                }`}>
+                                                    {votes[team.id] ? 'Voted' : 'Pending'}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // 8. EXPORT COMPONENT
+        // ============================================================================
+
+        const Export = () => {
+            const { state } = useApp();
+
+            const handlePrintExport = () => {
+                window.print();
+            };
+
+            const handleWordExport = () => {
+                const content = `
+                    <html>
+                    <head><meta charset="utf-8"><title>PI Planner Export</title></head>
+                    <body>
+                    <h1>${state.piConfig.name}</h1>
+                    <p>Period: ${state.piConfig.startDate} - ${state.piConfig.endDate}</p>
+                    <h2>Teams</h2>
+                    <ul>${state.teams.map(t => `<li>${t.name} (${t.members} members)</li>`).join('')}</ul>
+                    <h2>Features</h2>
+                    <ul>${state.features.map(f => `<li>${f.name} (${f.storyPoints} pts, ${f.status})</li>`).join('')}</ul>
+                    <h2>Objectives</h2>
+                    <ul>${state.objectives.map(o => `<li>${o.title} - ${o.description}</li>`).join('')}</ul>
+                    <h2>Risks</h2>
+                    <ul>${state.risks.map(r => `<li>${r.title} (${r.impact}, ${r.roamStatus})</li>`).join('')}</ul>
+                    </body>
+                    </html>
+                `;
+                const blob = new Blob([content], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${state.piConfig.name}-export.doc`;
+                a.click();
+            };
+
+            const handleEmailExport = () => {
+                const summary = `
+PI: ${state.piConfig.name}
+Dates: ${state.piConfig.startDate} to ${state.piConfig.endDate}
+
+Teams: ${state.teams.length}
+Features: ${state.features.length}
+Objectives: ${state.objectives.length}
+Risks: ${state.risks.length}
+
+${state.teams.map(t => `- ${t.name} (${t.members} members)`).join('\n')}
+                `;
+                const mailto = `mailto:?subject=PI Planning Summary&body=${encodeURIComponent(summary)}`;
+                window.location.href = mailto;
+            };
+
+            const handleCSVExport = () => {
+                const csv = [
+                    ['Features'],
+                    ['Name', 'Team', 'Iteration', 'Story Points', 'Status'],
+                    ...state.features.map(f => [f.name, f.team, f.iteration, f.storyPoints, f.status]),
+                    [],
+                    ['Objectives'],
+                    ['Title', 'Description', 'Business Value', 'Status'],
+                    ...state.objectives.map(o => [o.title, o.description, o.businessValue, o.status]),
+                    [],
+                    ['Risks'],
+                    ['Title', 'Impact', 'Probability', 'Owner', 'Status'],
+                    ...state.risks.map(r => [r.title, r.impact, r.probability, r.owner, r.roamStatus])
+                ].map(row => row.join(',')).join('\n');
+
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${state.piConfig.name}-export.csv`;
+                a.click();
+            };
+
+            const exportOptions = [
+                {
+                    title: 'Export to PDF',
+                    description: 'Print-optimized format for sharing and archiving',
+                    icon: 'FileText',
+                    action: handlePrintExport
+                },
+                {
+                    title: 'Export to Word',
+                    description: 'Editable Word document with formatted content',
+                    icon: 'FileDoc',
+                    action: handleWordExport
+                },
+                {
+                    title: 'Email Summary',
+                    description: 'Send planning summary via email',
+                    icon: 'Mail',
+                    action: handleEmailExport
+                },
+                {
+                    title: 'Export to CSV',
+                    description: 'Spreadsheet format for analysis',
+                    icon: 'Sheet',
+                    action: handleCSVExport
+                }
+            ];
+
+            return (
+                <div className="space-y-8">
+                    {/* Header */}
+                    <div>
+                        <h2 className="text-2xl font-bold text-gray-900">Export Planning Data</h2>
+                        <p className="text-sm text-gray-600 mt-1">Export your PI planning data in various formats</p>
+                    </div>
+
+                    {/* Export Options */}
+                    <div className="grid grid-cols-2 gap-6">
+                        {exportOptions.map((option, idx) => (
+                            <button
+                                key={idx}
+                                onClick={option.action}
+                                className="p-6 border-2 border-gray-300 rounded-lg hover:border-blue-600 hover:shadow-lg transition text-left"
+                            >
+                                <div className="text-4xl mb-4 text-blue-600">📄</div>
+                                <h3 className="text-lg font-semibold text-gray-900 mb-2">{option.title}</h3>
+                                <p className="text-sm text-gray-600">{option.description}</p>
+                                <div className="mt-4">
+                                    <span className="text-xs px-3 py-1 bg-blue-100 text-blue-800 rounded font-semibold">
+                                        Export
+                                    </span>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* What's Included */}
+                    <div className="p-6 bg-gray-50 border border-gray-300 rounded-lg">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">What's Included in All Exports</h3>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="flex items-start gap-3">
+                                <span className="text-green-600 text-xl mt-1">✓</span>
+                                <div>
+                                    <p className="font-semibold text-gray-900">PI Configuration</p>
+                                    <p className="text-xs text-gray-600">Name, dates, iterations, duration</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <span className="text-green-600 text-xl mt-1">✓</span>
+                                <div>
+                                    <p className="font-semibold text-gray-900">Teams & Capacity</p>
+                                    <p className="text-xs text-gray-600">Team members and availability</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <span className="text-green-600 text-xl mt-1">✓</span>
+                                <div>
+                                    <p className="font-semibold text-gray-900">Features & Stories</p>
+                                    <p className="text-xs text-gray-600">{state.features.length} features planned</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <span className="text-green-600 text-xl mt-1">✓</span>
+                                <div>
+                                    <p className="font-semibold text-gray-900">Objectives</p>
+                                    <p className="text-xs text-gray-600">{state.objectives.length} objectives</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <span className="text-green-600 text-xl mt-1">✓</span>
+                                <div>
+                                    <p className="font-semibold text-gray-900">ROAM Risks</p>
+                                    <p className="text-xs text-gray-600">{state.risks.length} risks tracked</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <span className="text-green-600 text-xl mt-1">✓</span>
+                                <div>
+                                    <p className="font-semibold text-gray-900">Dependencies</p>
+                                    <p className="text-xs text-gray-600">{state.dependencies.length} dependencies</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Export Stats */}
+                    <div className="grid grid-cols-4 gap-4">
+                        <div className="p-4 bg-blue-50 border border-blue-300 rounded-lg text-center">
+                            <div className="text-3xl font-bold text-blue-600">{state.teams.length}</div>
+                            <p className="text-xs text-gray-600 mt-1">Teams</p>
+                        </div>
+                        <div className="p-4 bg-purple-50 border border-purple-300 rounded-lg text-center">
+                            <div className="text-3xl font-bold text-purple-600">{state.features.length}</div>
+                            <p className="text-xs text-gray-600 mt-1">Features</p>
+                        </div>
+                        <div className="p-4 bg-green-50 border border-green-300 rounded-lg text-center">
+                            <div className="text-3xl font-bold text-green-600">{state.objectives.length}</div>
+                            <p className="text-xs text-gray-600 mt-1">Objectives</p>
+                        </div>
+                        <div className="p-4 bg-orange-50 border border-orange-300 rounded-lg text-center">
+                            <div className="text-3xl font-bold text-orange-600">{state.risks.length}</div>
+                            <p className="text-xs text-gray-600 mt-1">Risks</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // PLACEHOLDER COMPONENTS
+        // ============================================================================
+
+        const PlaceholderView = ({ title, icon, description }) => {
+            const getIcon = (iconName) => {
+                const icons = lucide;
+                const IconComponent = icons[iconName];
+                return IconComponent ? <IconComponent size={48} /> : <div />;
+            };
+
+            return (
+                <div className="flex items-center justify-center min-h-96">
+                    <div className="text-center">
+                        <div className="text-gray-600 mb-4 flex justify-center">
+                            {getIcon(icon)}
+                        </div>
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">{title}</h2>
+                        <p className="text-gray-600">{description}</p>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // MAIN APP COMPONENT
+        // ============================================================================
+
+        const MainApp = () => {
+            const { currentView } = useApp();
+
+            const renderView = () => {
+                switch (currentView) {
+                    case 'overview':
+                        return <Overview />;
+                    case 'settings':
+                        return <Settings />;
+                    case 'program-board':
+                        return <ProgramBoard />;
+                    case 'objectives':
+                        return <PIObjectives />;
+                    case 'risks':
+                        return <ROAMRisks />;
+                    case 'capacity':
+                        return <TeamCapacity />;
+                    case 'portfolio':
+                        return <Portfolio />;
+                    case 'dependencies':
+                        return <Dependencies />;
+                    case 'confidence':
+                        return <ConfidenceVote />;
+                    case 'export':
+                        return <Export />;
+                    default:
+                        return <Overview />;
+                }
+            };
+
+            return (
+                <div className="flex h-screen bg-white">
+                    <Sidebar />
+                    <main className="flex-1 overflow-auto bg-gradient-to-br from-gray-50 to-gray-100">
+                        <div className="p-8">
+                            {renderView()}
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        // ============================================================================
+        // ROOT APP
+        // ============================================================================
+
+        const App = () => {
+            return (
+                <AppProvider>
+                    <MainApp />
+                </AppProvider>
+            );
+        };
+
+        // ============================================================================
+        // RENDER
+        // ============================================================================
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
